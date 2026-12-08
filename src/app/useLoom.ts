@@ -5,6 +5,7 @@ import { advanceReplay, startReplay, type Replay } from '../features/weave';
 import { dyeEnd, initialDocument, resizeWarp } from '../features/warp';
 import { changeWeft, plainPick, toggleLift } from '../features/draft';
 import { changeLimit, findFloats } from '../features/inspection';
+import { applyObservation, beginDiagnosis, undoLastTest, type Diagnosis } from '../features/diagnosis';
 
 const defaultCell: FabricCell = { row: 11, end: 13 };
 
@@ -14,6 +15,7 @@ export function useLoom() {
   const [selected, setSelected] = useState(defaultCell);
   const [issueId, setIssueId] = useState<string | null>(null);
   const [replay, setReplay] = useState<Replay | null>(null);
+  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
   const issues = useMemo(() => findFloats(document), [document]);
   const cell = boundCell(selected, document.picks.length, document.warp.length);
   const running = replay?.running ?? false;
@@ -41,6 +43,7 @@ export function useLoom() {
   function setEdited(update: (current: LoomDocument) => LoomDocument) {
     setDocument(update);
     setReplay(null);
+    setDiagnosis(null);
   }
 
   function play(scope: Replay['scope']) {
@@ -66,15 +69,37 @@ export function useLoom() {
     setDocument(initialDocument());
     select(defaultCell);
     setSide('face');
+    setDiagnosis(null);
+  }
+
+  function startDiagnosis(end: number) {
+    select({ ...cell, end });
+    setDiagnosis(beginDiagnosis(document, end));
+  }
+
+  function submitObservation(observedInner: boolean[]): boolean {
+    if (!diagnosis) return false;
+    const next = applyObservation(document, diagnosis, observedInner);
+    if (!next) return false;
+    setDiagnosis(next);
+    return true;
+  }
+
+  function undoDiagnosis() {
+    setDiagnosis(current => (current ? undoLastTest(document, current) : current));
   }
 
   return {
-    document, side, cell, issues, issueId, replay,
+    document, side, cell, issues, issueId, replay, diagnosis,
     setSide,
     select,
     selectIssue,
     selectRow: (row: number) => select({ ...cell, row }),
     selectEnd: (end: number) => select({ ...cell, end }),
+    startDiagnosis,
+    submitObservation,
+    undoDiagnosis,
+    cancelDiagnosis: () => setDiagnosis(null),
     onSize: (size: number) => {
       select(boundCell(cell, document.picks.length, size));
       setEdited(current => resizeWarp(current, size));

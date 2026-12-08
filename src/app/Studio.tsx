@@ -1,4 +1,5 @@
 import { Layers, RotateCcw } from 'lucide-react';
+import { DiagnosisPanel } from '../features/diagnosis';
 import { DraftPanel } from '../features/draft';
 import { ExportPanel } from '../features/export';
 import { InspectionPanel, SideSwitch } from '../features/inspection';
@@ -54,6 +55,9 @@ export function Studio() {
           </section>
 
           <aside className="results">
+            <DiagnosisPanel document={document} diagnosis={loom.diagnosis} activeEnd={cell.end}
+              onStart={loom.startDiagnosis} onSubmit={loom.submitObservation} onUndo={loom.undoDiagnosis}
+              onCancel={loom.cancelDiagnosis} onLocate={loom.select} />
             <InspectionPanel issues={loom.issues} side={loom.side} limit={document.floatLimit} selected={loom.issueId}
               onLimit={loom.onLimit} onIssue={issue => {
                 loom.selectIssue(issue);
